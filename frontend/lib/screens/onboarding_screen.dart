@@ -141,16 +141,33 @@ class OnboardingPage extends StatelessWidget {
               const Spacer(),
               if (data.showGift) _buildGiftIcon(),
               const SizedBox(height: 40),
-              _buildTitle(),
-              const SizedBox(height: 20),
-              Text(
-                data.subtitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: data.isDark ? Colors.white70 : Colors.black54,
-                  fontSize: 15,
-                  height: 1.5,
-                ),
+              TweenAnimationBuilder(
+                tween: Tween<double>(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 800),
+                curve: Curves.easeOutCubic,
+                builder: (context, double value, child) {
+                  return Opacity(
+                    opacity: value,
+                    child: Transform.translate(
+                      offset: Offset(0, 30 * (1 - value)),
+                      child: Column(
+                        children: [
+                          _buildTitle(),
+                          const SizedBox(height: 20),
+                          Text(
+                            data.subtitle,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: data.isDark ? Colors.white70 : Colors.black54,
+                              fontSize: 15,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: 40),
               if (data.features != null) _buildFeaturesList(),

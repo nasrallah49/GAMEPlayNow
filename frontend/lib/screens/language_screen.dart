@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:uuid/uuid.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
+import '../services/api_service.dart';
 import 'onboarding_screen.dart';
 
 class LanguageScreen extends StatefulWidget {
@@ -11,6 +14,7 @@ class LanguageScreen extends StatefulWidget {
 
 class _LanguageScreenState extends State<LanguageScreen> {
   String selectedLanguage = 'English';
+  bool _isLoading = false;
 
   final List<Map<String, String>> languages = [
     {'name': 'English', 'flag': '🇺🇸'},
@@ -96,13 +100,45 @@ class _LanguageScreenState extends State<LanguageScreen> {
               ),
               const SizedBox(height: 20),
               ElevatedButton(
-                onPressed: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const OnboardingScreen()),
-                  );
+                onPressed: _isLoading ? null : () async {
+                  setState(() { _isLoading = true; });
+                  try {
+                    final prefs = await SharedPreferences.getInstance();
+                    String? savedUserId = prefs.getString('user_id');
+
+                    if (savedUserId == null) {
+                      final String deviceId = const Uuid().v4();
+                      final String pseudo = "Player_${deviceId.substring(0, 4)}";
+                      final response = await ApiService().createUser(deviceId, pseudo);
+                      
+                      await prefs.setString('user_id', response['id']);
+                      await prefs.setString('pseudo', pseudo);
+                      await prefs.setInt('lives', 5); // Initialize lives
+                    }
+                    
+                    if (!mounted) return;
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+                    );
+                  } catch (e) {
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(e.toString())),
+                    );
+                  } finally {
+                    if (mounted) {
+                      setState(() { _isLoading = false; });
+                    }
+                  }
                 },
                 style: AppStyles.primaryButton,
-                child: const Text('Confirm & Continue'),
+                child: _isLoading 
+                  ? const SizedBox(
+                      width: 20, 
+                      height: 20, 
+                      child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2)
+                    )
+                  : const Text('Confirm & Continue'),
               ),
               const SizedBox(height: 40),
             ],

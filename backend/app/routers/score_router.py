@@ -6,7 +6,8 @@ from typing import List, Optional
 
 from ..core.database import get_db
 from ..models.score import Score
-from ..schemas.score import ScoreCreate, ScoreRead
+from ..models.user import User
+from ..schemas.score import ScoreCreate, ScoreRead, LeaderboardRead
 
 router = APIRouter(prefix="/scores", tags=["Scores"])
 
@@ -35,8 +36,26 @@ async def read_scores(
     result = await db.execute(query)
     return result.scalars().all()
 
-@router.get("/leaderboard/{game_id}", response_model=List[ScoreRead])
+@router.get("/leaderboard/{game_id}", response_model=List[LeaderboardRead])
 async def get_leaderboard(game_id: UUID, limit: int = 10, db: AsyncSession = Depends(get_db)):
-    query = select(Score).where(Score.game_id == game_id).order_by(desc(Score.points)).limit(limit)
+    query = (
+        select(Score, User.pseudo, User.avatar_url)
+        .join(User, Score.user_id == User.id)
+        .where(Score.game_id == game_id)
+        .order_by(desc(Score.points))
+        .limit(limit)
+    )
     result = await db.execute(query)
-    return result.scalars().all()
+    
+    leaderboard = []
+    for score, pseudo, avatar_url in result.all():
+        score_dict = score.__dict__.copy()
+        score_dict.pop('_sa_instance_state', None)
+        leaderboard.append(
+            LeaderboardRead(
+                **score_dict,
+                pseudo=pseudo,
+                avatar_url=avatar_url
+            )
+        )
+    return leaderboard
