@@ -17,3 +17,7 @@ class ScoreRead(ScoreBase):
     submitted_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
+
+class LeaderboardRead(ScoreRead):
+    pseudo: Optional[str] = None
+    avatar_url: Optional[str] = None

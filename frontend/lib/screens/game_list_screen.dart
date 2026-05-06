@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/game_model.dart';
 import '../services/api_service.dart';
+import 'game_details_screen.dart';
 
 class GameListScreen extends StatefulWidget {
   const GameListScreen({super.key});
@@ -97,7 +98,12 @@ class _GameListScreenState extends State<GameListScreen> {
                   ),
                   trailing: const Icon(Icons.play_arrow_rounded, color: Colors.cyanAccent, size: 30),
                   onTap: () {
-                    // Navigate to game or show details
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => GameDetailsScreen(game: game),
+                      ),
+                    );
                   },
                 ),
               );
